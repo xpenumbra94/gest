@@ -1,0 +1,932 @@
+Aqui está o código completo com botões de navegação entre as telas, removido o código de segurança, e com a ordem correta (Vendas → Stock → Inventário):
+
+```html
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes, viewport-fit=cover">
+<title>AdeGest | Vendas + Stock + Inventário</title>
+<style>
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    min-height: 100vh;
+    background: #0a0c12;
+    position: relative;
+    padding: 0;
+    margin: 0;
+  }
+
+  /* Fundo tecnológico com grid */
+  body::before {
+    content: '';
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: 
+      linear-gradient(90deg, rgba(0, 255, 255, 0.04) 1px, transparent 1px),
+      linear-gradient(0deg, rgba(0, 255, 255, 0.04) 1px, transparent 1px);
+    background-size: 35px 35px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  body::after {
+    content: '';
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: radial-gradient(circle at 30% 20%, rgba(0, 200, 255, 0.06) 0%, rgba(0, 0, 0, 0.3) 100%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .tech-glow {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: radial-gradient(ellipse at 50% 50%, rgba(0, 200, 255, 0.04) 0%, transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    max-width: 500px;
+    margin: 0 auto;
+    padding: 16px;
+    position: relative;
+    z-index: 2;
+    min-height: 100vh;
+  }
+
+  /* TELA INICIAL */
+  .splash-screen {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(135deg, #0a0c12, #0f1520, #0a0c12);
+    z-index: 2000;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    transition: opacity 0.5s ease, visibility 0.5s ease;
+  }
+
+  .splash-screen.hide {
+    opacity: 0;
+    visibility: hidden;
+  }
+
+  .splash-content {
+    text-align: center;
+    padding: 30px;
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(1.02); opacity: 0.95; }
+    100% { transform: scale(1); opacity: 1; }
+  }
+
+  .splash-logo {
+    font-size: 4rem;
+    background: linear-gradient(135deg, #00ffff, #00cc88);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    margin-bottom: 20px;
+  }
+
+  .splash-title {
+    font-size: 2.2rem;
+    background: linear-gradient(135deg, #fff, #00ffaa);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    letter-spacing: 2px;
+    margin-bottom: 10px;
+  }
+
+  .splash-sub {
+    color: rgba(0, 200, 255, 0.7);
+    font-size: 0.8rem;
+    margin-bottom: 30px;
+    font-family: monospace;
+  }
+
+  .splash-btn {
+    background: linear-gradient(135deg, #00cc88, #009966);
+    border: none;
+    padding: 14px 40px;
+    font-size: 1.1rem;
+    font-weight: bold;
+    border-radius: 50px;
+    color: white;
+    cursor: pointer;
+    box-shadow: 0 0 20px rgba(0, 204, 136, 0.4);
+    transition: transform 0.2s;
+  }
+
+  .splash-btn:active {
+    transform: scale(0.96);
+  }
+
+  .splash-version {
+    position: absolute;
+    bottom: 30px;
+    color: rgba(255, 255, 255, 0.3);
+    font-size: 0.7rem;
+    font-family: monospace;
+  }
+
+  /* Header */
+  header {
+    background: rgba(10, 20, 30, 0.85);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-radius: 24px;
+    padding: 14px 18px;
+    margin-bottom: 16px;
+    text-align: center;
+    border: 1px solid rgba(0, 200, 255, 0.3);
+    box-shadow: 0 0 15px rgba(0, 200, 255, 0.1);
+  }
+
+  header h1 {
+    font-size: 1.8rem;
+    background: linear-gradient(135deg, #00ffff, #00cc88);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    letter-spacing: 1px;
+  }
+
+  header p {
+    color: rgba(0, 200, 255, 0.7);
+    margin-top: 4px;
+    font-size: 0.65rem;
+    font-family: monospace;
+  }
+
+  /* Botões de navegação entre telas */
+  .nav-buttons {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+
+  .nav-btn {
+    flex: 1;
+    padding: 12px 8px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    border: none;
+    border-radius: 50px;
+    cursor: pointer;
+    transition: all 0.2s;
+    background: rgba(0, 0, 0, 0.5);
+    color: rgba(255, 255, 255, 0.7);
+    border: 1px solid rgba(0, 200, 255, 0.3);
+  }
+
+  .nav-btn.active {
+    background: linear-gradient(135deg, #00cc88, #009966);
+    color: white;
+    border: none;
+    box-shadow: 0 2px 10px rgba(0, 204, 136, 0.3);
+  }
+
+  /* Botão de ajuda flutuante */
+  .help-btn {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #00cc88, #009966);
+    border: none;
+    box-shadow: 0 4px 15px rgba(0, 204, 136, 0.4);
+    cursor: pointer;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.6rem;
+    transition: all 0.2s;
+  }
+
+  .help-btn:active {
+    transform: scale(0.92);
+  }
+
+  /* Cards */
+  .card {
+    background: rgba(10, 20, 30, 0.8);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border-radius: 20px;
+    padding: 18px;
+    margin-bottom: 20px;
+    border: 1px solid rgba(0, 200, 255, 0.2);
+  }
+
+  .card h2 {
+    color: #00ffff;
+    font-size: 1rem;
+    margin-bottom: 14px;
+    font-weight: 600;
+    border-left: 4px solid #00cc88;
+    padding-left: 12px;
+  }
+
+  /* Inputs */
+  .input-group {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .input-field {
+    width: 100%;
+  }
+
+  .input-field label {
+    display: block;
+    color: rgba(0, 200, 255, 0.8);
+    font-size: 0.65rem;
+    margin-bottom: 4px;
+    font-weight: 500;
+    font-family: monospace;
+  }
+
+  input, select {
+    width: 100%;
+    padding: 12px 14px;
+    background: rgba(0, 0, 0, 0.5);
+    border: 1px solid rgba(0, 200, 255, 0.3);
+    border-radius: 14px;
+    color: white;
+    font-size: 0.9rem;
+    transition: all 0.2s;
+    outline: none;
+  }
+
+  input:focus, select:focus {
+    border-color: #00ff88;
+    box-shadow: 0 0 8px rgba(0, 255, 136, 0.2);
+  }
+
+  input::placeholder {
+    color: rgba(255, 255, 255, 0.3);
+  }
+
+  /* Botões */
+  button {
+    padding: 12px 20px;
+    border: none;
+    border-radius: 40px;
+    font-weight: 600;
+    font-size: 0.85rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    background: linear-gradient(135deg, #00cc88, #009966);
+    color: white;
+    width: 100%;
+    text-align: center;
+  }
+
+  button:active {
+    transform: scale(0.97);
+  }
+
+  .btn-danger {
+    background: linear-gradient(135deg, #e74c3c, #c0392b);
+  }
+
+  .btn-warning {
+    background: linear-gradient(135deg, #f39c12, #e67e22);
+  }
+
+  .btn-info {
+    background: linear-gradient(135deg, #3498db, #2980b9);
+  }
+
+  /* Ações inline */
+  .action-buttons {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .action-buttons button {
+    flex: 1;
+    padding: 6px 8px;
+    font-size: 0.65rem;
+    width: auto;
+  }
+
+  /* Tabelas */
+  .table-wrapper {
+    overflow-x: auto;
+    border-radius: 14px;
+    background: rgba(0, 0, 0, 0.3);
+    -webkit-overflow-scrolling: touch;
+  }
+
+  table {
+    width: 100%;
+    min-width: 420px;
+    border-collapse: collapse;
+    color: white;
+    font-size: 0.7rem;
+  }
+
+  th {
+    background: rgba(0, 200, 255, 0.15);
+    padding: 10px 6px;
+    font-weight: 600;
+    color: #00ffff;
+  }
+
+  td {
+    padding: 8px 6px;
+    border-bottom: 1px solid rgba(0, 200, 255, 0.1);
+    background: rgba(0, 0, 0, 0.3);
+  }
+
+  /* Estatísticas */
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-top: 14px;
+  }
+
+  .stat-card {
+    background: rgba(0, 0, 0, 0.4);
+    border-radius: 14px;
+    padding: 8px 4px;
+    text-align: center;
+    border: 1px solid rgba(0, 200, 255, 0.2);
+  }
+
+  .stat-card h3 {
+    font-size: 0.55rem;
+    color: rgba(0, 200, 255, 0.7);
+    margin-bottom: 4px;
+  }
+
+  .stat-card .value {
+    font-size: 0.9rem;
+    font-weight: bold;
+    color: #00ff88;
+  }
+
+  /* Carrinho */
+  .cart-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px;
+    background: rgba(0, 0, 0, 0.4);
+    border-radius: 12px;
+    margin-bottom: 8px;
+    flex-wrap: wrap;
+    gap: 8px;
+    border: 1px solid rgba(0, 200, 255, 0.15);
+  }
+
+  .cart-item-info {
+    flex: 2;
+    min-width: 100px;
+  }
+
+  .cart-item-info strong {
+    font-size: 0.8rem;
+    display: block;
+  }
+
+  .cart-item-info small {
+    font-size: 0.6rem;
+    opacity: 0.7;
+  }
+
+  .cart-item-qty {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .cart-item-qty button {
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    font-size: 1.1rem;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .total-venda {
+    background: rgba(0, 204, 136, 0.15);
+    padding: 14px;
+    border-radius: 14px;
+    margin-top: 14px;
+    text-align: center;
+    border: 1px solid rgba(0, 200, 255, 0.3);
+  }
+
+  .total-venda .valor {
+    font-size: 1.4rem;
+    font-weight: bold;
+    color: #00ff88;
+  }
+
+  .empty-message {
+    text-align: center;
+    padding: 30px 20px;
+    color: rgba(255, 255, 255, 0.4);
+    font-size: 0.75rem;
+  }
+
+  /* Páginas */
+  .page {
+    display: none;
+  }
+
+  .page.active-page {
+    display: block;
+    animation: fadeIn 0.3s ease;
+  }
+
+  /* Conteúdo principal - inicialmente oculto */
+  .main-content {
+    display: none;
+  }
+
+  .main-content.show {
+    display: block;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(5px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Toast */
+  #customToast {
+    position: fixed;
+    bottom: 80px;
+    left: 16px;
+    right: 16px;
+    background: rgba(0, 0, 0, 0.95);
+    backdrop-filter: blur(10px);
+    color: white;
+    padding: 12px 20px;
+    border-radius: 50px;
+    font-weight: 500;
+    font-size: 0.75rem;
+    text-align: center;
+    z-index: 1000;
+    transition: opacity 0.3s;
+    pointer-events: none;
+    border: 1px solid rgba(0, 200, 255, 0.3);
+  }
+
+  @media (max-width: 400px) {
+    .container { padding: 12px; }
+    header h1 { font-size: 1.5rem; }
+    .nav-btn { font-size: 0.7rem; padding: 10px 6px; }
+    .help-btn { width: 45px; height: 45px; font-size: 1.4rem; bottom: 15px; right: 15px; }
+  }
+
+  input, select, button {
+    font-size: 16px;
+  }
+</style>
+</head>
+<body>
+
+<div class="tech-glow"></div>
+
+<!-- TELA INICIAL (SPLASH) -->
+<div id="splashScreen" class="splash-screen">
+  <div class="splash-content">
+    <div class="splash-logo">⚡</div>
+    <div class="splash-title">AdeGest</div>
+    <div class="splash-sub">Sistema de Gestão Inteligente</div>
+    <button class="splash-btn" onclick="abrirPrograma()">🚀 ABRIR VENDAS</button>
+    <div class="splash-version">v3.0 • Kwanza</div>
+  </div>
+</div>
+
+<!-- CONTEÚDO PRINCIPAL -->
+<div id="mainContent" class="main-content">
+  <div class="container">
+    <header>
+      <h1>AdeGest</h1>
+      <p>MOEDA: KZ (Kwanza) • Sistema Integrado</p>
+    </header>
+
+    <!-- Botões de navegação entre telas -->
+    <div class="nav-buttons">
+      <button class="nav-btn" onclick="navegarPara('vendas')">🛒 Vendas</button>
+      <button class="nav-btn" onclick="navegarPara('stock')">📦 Stock</button>
+      <button class="nav-btn" onclick="navegarPara('inventario')">📋 Inventário</button>
+    </div>
+
+    <!-- PÁGINA 1: VENDAS -->
+    <div id="paginaVendas" class="page active-page">
+      <div class="card">
+        <h2>🛒 Realizar Venda</h2>
+        <div class="input-group">
+          <div class="input-field">
+            <label>📦 Produto</label>
+            <select id="selectProdutoVenda">
+              <option value="">-- Escolha --</option>
+            </select>
+          </div>
+          <div class="input-field">
+            <label>🔢 Quantidade</label>
+            <input type="number" id="qtdVenda" placeholder="Qtd" value="1" min="1">
+          </div>
+          <div class="input-field">
+            <button class="btn-info" onclick="adicionarAoCarrinho()">➕ Adicionar</button>
+          </div>
+        </div>
+
+        <h2 style="margin-top: 18px;">🛍️ Carrinho</h2>
+        <div id="carrinhoLista" style="max-height: 260px; overflow-y: auto;">
+          <div class="empty-message">Carrinho vazio</div>
+        </div>
+
+        <div class="total-venda">
+          <h3 style="font-size: 0.75rem;">💰 TOTAL</h3>
+          <div class="valor" id="totalCarrinho">0.00 Kz</div>
+          <div style="display: flex; gap: 10px; margin-top: 12px;">
+            <button onclick="finalizarVenda()" style="background: #00cc88; flex: 2;">✅ Finalizar</button>
+            <button onclick="limparCarrinho()" style="background: #7f8c8d; flex: 1;">🗑️ Limpar</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>📜 Histórico de Vendas</h2>
+        <div class="table-wrapper" style="max-height: 200px; overflow-y: auto;">
+          <table>
+            <thead><tr><th>Data/Hora</th><th>Produtos</th><th>Total</th></tr></thead>
+            <tbody id="historicoVendas"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- PÁGINA 2: STOCK -->
+    <div id="paginaStock" class="page">
+      <div class="card">
+        <h2>➕ Adicionar / Editar Produto</h2>
+        <div class="input-group">
+          <div class="input-field">
+            <label>🏷️ Nome</label>
+            <input type="text" id="nome" placeholder="Ex: Notebook Gamer" autocomplete="off">
+          </div>
+          <div class="input-field">
+            <label>🔢 Quantidade</label>
+            <input type="number" id="quantidade" placeholder="Unidades">
+          </div>
+          <div class="input-field">
+            <label>💰 Preço (Kz)</label>
+            <input type="number" id="preco" placeholder="0.00" step="0.01">
+          </div>
+          <div class="input-field">
+            <button id="actionBtn" onclick="addProduto()">✨ Adicionar Produto</button>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <h2>📊 Resumo Rápido</h2>
+        <div class="stats">
+          <div class="stat-card"><h3>📦 Total Produtos</h3><div class="value" id="totalProdutosStock">0</div></div>
+          <div class="stat-card"><h3>💰 Valor Stock</h3><div class="value" id="valorTotalStock">0 Kz</div></div>
+          <div class="stat-card"><h3>⚠️ Baixo Estoque</h3><div class="value" id="lowStockStock">0</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PÁGINA 3: INVENTÁRIO -->
+    <div id="paginaInventario" class="page">
+      <div class="card">
+        <h2>📋 Inventário Completo</h2>
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>Produto</th><th>Qtd</th><th>Preço</th><th>Total</th><th>Ações</th></tr></thead>
+            <tbody id="tabelaInventario"></tbody>
+          </table>
+        </div>
+        <div class="stats" style="margin-top: 14px;">
+          <div class="stat-card"><h3>📦 Total Itens</h3><div class="value" id="totalProdutosInv">0</div></div>
+          <div class="stat-card"><h3>💰 Valor Total</h3><div class="value" id="valorTotalInv">0 Kz</div></div>
+          <div class="stat-card"><h3>⚠️ Estoque Crítico</h3><div class="value" id="lowStockInv">0</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Botão de ajuda -->
+  <button class="help-btn" onclick="abrirAjuda()">❓</button>
+</div>
+
+<script>
+  // Dados
+  let produtos = JSON.parse(localStorage.getItem('produtos')) || [];
+  let historicoVendas = JSON.parse(localStorage.getItem('historicoVendas')) || [];
+  let carrinho = [];
+  let editIndex = null;
+  
+  // Moeda: Kwanza (Kz)
+  function formatarMoeda(valor) { return valor.toFixed(2) + ' Kz'; }
+
+  // Abrir programa (fechar splash screen e ir para vendas)
+  function abrirPrograma() {
+    const splash = document.getElementById('splashScreen');
+    const mainContent = document.getElementById('mainContent');
+    splash.classList.add('hide');
+    mainContent.classList.add('show');
+    
+    // Inicializar dados
+    setTimeout(() => {
+      renderInventario();
+      renderHistorico();
+      atualizarSelectProdutos();
+      navegarPara('vendas');
+      if (produtos.length === 0) showToast('💡 Adicione produtos na página Stock', '#3498db');
+    }, 100);
+  }
+
+  // Navegação entre páginas
+  function navegarPara(pagina) {
+    const vendasPage = document.getElementById('paginaVendas');
+    const stockPage = document.getElementById('paginaStock');
+    const inventarioPage = document.getElementById('paginaInventario');
+    const botoes = document.querySelectorAll('.nav-btn');
+    
+    // Remover active de todos os botões
+    botoes.forEach(btn => btn.classList.remove('active'));
+    
+    if (pagina === 'vendas') {
+      vendasPage.classList.add('active-page');
+      stockPage.classList.remove('active-page');
+      inventarioPage.classList.remove('active-page');
+      botoes[0].classList.add('active');
+      renderCarrinho();
+      renderHistorico();
+      atualizarSelectProdutos();
+    } else if (pagina === 'stock') {
+      vendasPage.classList.remove('active-page');
+      stockPage.classList.add('active-page');
+      inventarioPage.classList.remove('active-page');
+      botoes[1].classList.add('active');
+    } else if (pagina === 'inventario') {
+      vendasPage.classList.remove('active-page');
+      stockPage.classList.remove('active-page');
+      inventarioPage.classList.add('active-page');
+      botoes[2].classList.add('active');
+      renderInventario();
+    }
+  }
+
+  function abrirAjuda() {
+    const numero = "923529159";
+    if (confirm(`❓ Precisa de ajuda?\n\n📞 Contacte o suporte:\n${numero}\n\nDeseja ligar agora?`)) {
+      window.location.href = `tel:${numero}`;
+    }
+  }
+
+  function salvarProdutos() { localStorage.setItem('produtos', JSON.stringify(produtos)); }
+  function salvarHistorico() { localStorage.setItem('historicoVendas', JSON.stringify(historicoVendas)); }
+
+  function atualizarEstatisticas() {
+    const totalItens = produtos.length;
+    const valorStock = produtos.reduce((acc, p) => acc + (p.quantidade * p.preco), 0);
+    const lowStock = produtos.filter(p => p.quantidade < 5).length;
+    
+    const totalStock = document.getElementById('totalProdutosStock');
+    const valorStockEl = document.getElementById('valorTotalStock');
+    const lowStockEl = document.getElementById('lowStockStock');
+    const totalInv = document.getElementById('totalProdutosInv');
+    const valorInv = document.getElementById('valorTotalInv');
+    const lowInv = document.getElementById('lowStockInv');
+    
+    if(totalStock) totalStock.innerText = totalItens;
+    if(valorStockEl) valorStockEl.innerText = formatarMoeda(valorStock);
+    if(lowStockEl) lowStockEl.innerText = lowStock;
+    if(totalInv) totalInv.innerText = totalItens;
+    if(valorInv) valorInv.innerText = formatarMoeda(valorStock);
+    if(lowInv) lowInv.innerText = lowStock;
+  }
+
+  function atualizarSelectProdutos() {
+    const select = document.getElementById('selectProdutoVenda');
+    if (!select) return;
+    select.innerHTML = '<option value="">-- Escolha --</option>';
+    produtos.forEach((p, idx) => {
+      if (p.quantidade > 0) {
+        const option = document.createElement('option');
+        option.value = idx;
+        option.textContent = `${p.nome} - ${formatarMoeda(p.preco)} (${p.quantidade})`;
+        select.appendChild(option);
+      }
+    });
+  }
+
+  function renderInventario() {
+    const tabela = document.getElementById('tabelaInventario');
+    if (!tabela) return;
+    tabela.innerHTML = '';
+    if (produtos.length === 0) {
+      tabela.innerHTML = '<tr><td colspan="5" class="empty-message">Nenhum produto no inventário</td</tr>';
+      atualizarEstatisticas();
+      return;
+    }
+    produtos.forEach((p, index) => {
+      const row = tabela.insertRow();
+      row.innerHTML = `
+        <td>${p.quantidade < 5 ? '⚠️ ' : ''}${p.nome}</td>
+        <td>${p.quantidade}</td>
+        <td>${formatarMoeda(p.preco)}</td>
+        <td>${formatarMoeda(p.quantidade * p.preco)}</td>
+        <td class="action-buttons">
+          <button class="btn-warning" onclick="editarProdutoStock(${index})" style="padding:5px 8px;">✏️ Editar</button>
+          <button class="btn-danger" onclick="removerProduto(${index})" style="padding:5px 8px;">🗑️ Eliminar</button>
+        </td>
+      `;
+      if (p.quantidade < 5) row.cells[0].style.color = '#ff9f4a';
+    });
+    atualizarEstatisticas();
+  }
+
+  function renderCarrinho() {
+    const container = document.getElementById('carrinhoLista');
+    if (!container) return;
+    if (carrinho.length === 0) {
+      container.innerHTML = '<div class="empty-message">Carrinho vazio</div>';
+      document.getElementById('totalCarrinho').innerText = formatarMoeda(0);
+      return;
+    }
+    container.innerHTML = '';
+    let total = 0;
+    carrinho.forEach((item, idx) => {
+      total += item.preco * item.quantidade;
+      const div = document.createElement('div');
+      div.className = 'cart-item';
+      div.innerHTML = `
+        <div class="cart-item-info">
+          <strong>${item.nome}</strong>
+          <small>${formatarMoeda(item.preco)} x ${item.quantidade}</small>
+        </div>
+        <div class="cart-item-qty">
+          <button onclick="alterarQtdCarrinho(${idx}, -1)">-</button>
+          <span style="min-width: 35px; text-align:center;">${item.quantidade}</span>
+          <button onclick="alterarQtdCarrinho(${idx}, 1)">+</button>
+          <button onclick="removerDoCarrinho(${idx})" style="background:#e74c3c;">✖</button>
+        </div>
+      `;
+      container.appendChild(div);
+    });
+    document.getElementById('totalCarrinho').innerText = formatarMoeda(total);
+  }
+
+  function renderHistorico() {
+    const tbody = document.getElementById('historicoVendas');
+    if (!tbody) return;
+    tbody.innerHTML = '';
+    if (historicoVendas.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="3" class="empty-message">Nenhuma venda registrada</td</tr>';
+      return;
+    }
+    historicoVendas.slice().reverse().forEach(venda => {
+      const row = tbody.insertRow();
+      const produtosResumo = venda.itens.map(i => `${i.nome}(${i.quantidade})`).join(', ');
+      row.innerHTML = `
+        <td>${venda.data.substring(0, 16)}</td>
+        <td>${produtosResumo.length > 30 ? produtosResumo.substring(0,27)+'...' : produtosResumo}</td>
+        <td>${formatarMoeda(venda.total)}</td>
+      `;
+    });
+  }
+
+  // Funções de Stock
+  function addProduto() {
+    const nome = document.getElementById('nome').value.trim();
+    const quantidade = parseInt(document.getElementById('quantidade').value);
+    const preco = parseFloat(document.getElementById('preco').value);
+    
+    if (!nome || isNaN(quantidade) || isNaN(preco) || quantidade < 0 || preco < 0) {
+      showToast('Preencha todos os campos', '#e74c3c');
+      return;
+    }
+    
+    if (editIndex !== null) {
+      produtos[editIndex] = { nome, quantidade, preco };
+      editIndex = null;
+      document.getElementById('actionBtn').innerHTML = '✨ Adicionar Produto';
+      showToast('Produto atualizado!', '#f39c12');
+    } else {
+      produtos.push({ nome, quantidade, preco });
+      showToast('Produto adicionado!', '#2ecc71');
+    }
+    
+    document.getElementById('nome').value = '';
+    document.getElementById('quantidade').value = '';
+    document.getElementById('preco').value = '';
+    salvarProdutos();
+    renderInventario();
+    atualizarSelectProdutos();
+  }
+
+  function editarProdutoStock(index) {
+    const p = produtos[index];
+    document.getElementById('nome').value = p.nome;
+    document.getElementById('quantidade').value = p.quantidade;
+    document.getElementById('preco').value = p.preco;
+    editIndex = index;
+    document.getElementById('actionBtn').innerHTML = '✏️ Salvar Alterações';
+    navegarPara('stock');
+    document.querySelector('#paginaStock .card').scrollIntoView({ behavior: 'smooth' });
+  }
+
+  function removerProduto(index) {
+    if (confirm(`Tem certeza que deseja remover "${produtos[index].nome}" permanentemente?`)) {
+      const produtoId = index;
+      produtos.splice(index, 1);
+      salvarProdutos();
+      renderInventario();
+      atualizarSelectProdutos();
+      carrinho = carrinho.filter(item => item.produtoId !== produtoId);
+      renderCarrinho();
+      showToast(`🗑️ "${produtos[index]?.nome || 'Produto'}" removido`, '#e74c3c');
+    }
+  }
+
+  // Funções de Vendas
+  function adicionarAoCarrinho() {
+    const select = document.getElementById('selectProdutoVenda');
+    const idx = select.value;
+    const qtd = parseInt(document.getElementById('qtdVenda').value);
+    
+    if (idx === '') { showToast('Selecione um produto', '#e74c3c'); return; }
+    if (isNaN(qtd) || qtd < 1) { showToast('Quantidade inválida', '#e74c3c'); return; }
+    
+    const produto = produtos[parseInt(idx)];
+    if (!produto) return;
+    if (qtd > produto.quantidade) {
+      showToast(`Estoque: ${produto.quantidade}`, '#e74c3c');
+      return;
+    }
+    
+    const itemExistente = carrinho.find(item => item.produtoId === parseInt(idx));
+    if (itemExistente) {
+      const novaQtd = itemExistente.quantidade + qtd;
+      if (novaQtd > produto.quantidade) {
+        showToast(`Máximo ${produto.quantidade}`, '#e74c3c');
+        return;
+      }
+      itemExistente.quantidade = novaQtd;
+    } else {
+      carrinho.push({ produtoId: parseInt(idx), nome: produto.nome, preco: produto.preco, quantidade: qtd });
+    }
+    renderCarrinho();
+    document.getElementById('qtdVenda').value = '1';
+    showToast(`✅ ${qtd}x ${produto.nome}`, '#2ecc71');
+  }
+
+  function alterarQtdCarrinho(idx, delta) {
+    const item = carrinho[idx];
+    const produtoOriginal = produtos[item.produtoId];
+    const novaQtd = item.quantidade + delta;
+    if (novaQtd < 1) { removerDoCarrinho(idx); return; }
+    if (novaQtd > produtoOriginal.quantidade) {
+      showToast(`Máximo: ${produtoOriginal.quantidade}`, '#e74c3c');
+      return;
+    }
+    item.quantidade = novaQtd;
+    renderCarrinho();
+  }
